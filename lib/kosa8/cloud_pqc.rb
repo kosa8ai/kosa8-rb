@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "uri"
+
 # Post-quantum cryptography (cloud.pqc). A job scans a repository of the
 # org's connected GitHub in a fresh sandbox (static checks, no AI), probes the
 # live TLS endpoints given (did the server negotiate hybrid X25519MLKEM768?),
@@ -27,6 +29,47 @@ module Kosa8
   class CloudPqc
     # The states a job ends in.
     DONE = %w[done failed cancelled].freeze
+
+    # Where a post-quantum service is paid for: CHECKOUT_BASE + item.
+    CHECKOUT_BASE = "https://app.kosa8.com/pay/service/"
+
+    # Where the Enterprise service starts: a call with kosa8's people.
+    ENTERPRISE_URL = "https://cal.com/kosa8/30min"
+
+    # kosa8's post-quantum services; prices are at https://kosa8.com/pricing/#pq-services.
+    SERVICES = [
+      { "item" => "pq_review", "name" => "Readiness Review (up to 10 repositories)", "kind" => "one_time" },
+      { "item" => "pq_review_large", "name" => "Readiness Review (up to 50 repositories)", "kind" => "one_time" },
+      { "item" => "pq_essentials", "name" => "Essentials retainer", "kind" => "monthly" },
+      { "item" => "pq_growth", "name" => "Growth retainer (3-month minimum)", "kind" => "monthly" },
+      { "item" => "pq_fix_pack", "name" => "5 extra fix pull requests", "kind" => "one_time" },
+      { "item" => "enterprise", "name" => "Enterprise", "kind" => "contact" }
+    ].map(&:freeze).freeze
+
+    # kosa8's post-quantum services, fresh Hashes each call:
+    # [{"item", "name", "kind"}], kind one_time, monthly or contact. No
+    # network; no prices here (https://kosa8.com/pricing/#pq-services).
+    def self.services
+      SERVICES.map(&:dup)
+    end
+
+    # The page that pays for one post-quantum service, with no network call:
+    # CHECKOUT_BASE + item, with code: (a discount or referral code) and
+    # email: as URL-encoded query parameters when given. "enterprise" answers
+    # ENTERPRISE_URL. An item not in services raises ArgumentError.
+    def self.checkout_url(item, code: nil, email: nil)
+      items = SERVICES.map { |s| s["item"] }
+      unless items.include?(item)
+        raise ArgumentError, "unknown post-quantum service #{item.inspect}; it is one of #{items.join(', ')}"
+      end
+      return ENTERPRISE_URL if item == "enterprise"
+
+      enc = ->(v) { URI.encode_www_form_component(v.to_s).gsub("+", "%20") }
+      q = []
+      q << "code=#{enc.call(code)}" unless code.nil? || code.to_s.empty?
+      q << "email=#{enc.call(email)}" unless email.nil? || email.to_s.empty?
+      q.empty? ? "#{CHECKOUT_BASE}#{item}" : "#{CHECKOUT_BASE}#{item}?#{q.join('&')}"
+    end
 
     def initialize(cloud)
       @cloud = cloud
@@ -169,6 +212,16 @@ module Kosa8
       end
 
       @cloud.request("POST", "/v1/pqc/verify", { "content" => content, "signature" => signature })
+    end
+
+    # kosa8's post-quantum services (no network); see CloudPqc.services.
+    def services
+      self.class.services
+    end
+
+    # The page that pays for one service (no network); see CloudPqc.checkout_url.
+    def checkout_url(item, code: nil, email: nil)
+      self.class.checkout_url(item, code: code, email: email)
     end
 
     private

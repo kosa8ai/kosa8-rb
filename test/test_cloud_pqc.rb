@@ -145,5 +145,22 @@ class CloudPqcTest < Minitest::Test
     err = assert_raises(Kosa8::TimeoutError) { c.pqc.wait("pqc_1", timeout: 1, poll_interval: 5) }
     assert_match(/still running/, err.message)
   end
-end
 
+  def test_services_and_checkout_url_send_nothing
+    c = default_cloud
+    svc = c.pqc.services
+    assert_equal %w[pq_review pq_review_large pq_essentials pq_growth pq_fix_pack enterprise], svc.map { |x| x["item"] }
+    assert_equal({ "item" => "pq_review", "name" => "Readiness Review (up to 10 repositories)", "kind" => "one_time" }, svc[0])
+    assert_equal %w[contact monthly one_time], svc.map { |x| x["kind"] }.uniq.sort
+    svc[0]["item"] = "changed"
+    assert_equal "pq_review", Kosa8::CloudPqc.services[0]["item"]
+    assert_equal "https://app.kosa8.com/pay/service/pq_review", c.pqc.checkout_url("pq_review")
+    assert_equal "https://app.kosa8.com/pay/service/pq_growth?code=SPRING%2025&email=a%2Bb%40acme.com",
+                 c.pqc.checkout_url("pq_growth", code: "SPRING 25", email: "a+b@acme.com")
+    assert_equal "https://app.kosa8.com/pay/service/pq_fix_pack?email=x%40y.io",
+                 Kosa8::CloudPqc.checkout_url("pq_fix_pack", email: "x@y.io")
+    assert_equal "https://cal.com/kosa8/30min", c.pqc.checkout_url("enterprise", code: "X")
+    ["nope", "", "PQ_REVIEW", nil].each { |bad| assert_raises(ArgumentError) { c.pqc.checkout_url(bad) } }
+    assert_empty @fake.seen
+  end
+end

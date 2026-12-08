@@ -8,6 +8,11 @@
   `program`, `posture`, `attest(share:)`, `attestations`, `attestation`, `attestation_report`, `share`, `unshare`,
   `key` and `verify` (both the Ed25519 and the ML-DSA-65 signature). Reports are self-assessments, not
   certifications; for expert help see https://kosa8.com/post-quantum-migration.
+- `cloud.pqc.services` (also `Kosa8::CloudPqc.services`) lists kosa8's post-quantum services (`item`, `name`,
+  `kind`: `one_time`, `monthly` or `contact`) and `checkout_url(item, code:, email:)` answers the page that pays
+  for one (`https://app.kosa8.com/pay/service/<item>`, code and email URL-encoded; `enterprise` answers
+  `https://cal.com/kosa8/30min`; an unknown item raises `ArgumentError`). Neither calls the network; prices are
+  at https://kosa8.com/pricing/#pq-services.
 
 ## 0.10.0 - 2026-11-25
 
