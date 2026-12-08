@@ -200,6 +200,33 @@ cloud.approvals.list                     # T3 actions waiting on a person
 `Kosa8::HumanApprovalRequired` (403 `human_required`). An agent never approves its own action: a person approves
 in the web app, desktop, CLI or Slack.
 
+### Post-quantum cryptography
+
+`cloud.pqc` scans a repository of the org's connected GitHub in a fresh sandbox (static checks, no AI),
+probes live TLS endpoints for hybrid X25519MLKEM768, runs the pq-* AI agents you pick (a read-only
+answer or a draft pull request each) and writes a report signed with Ed25519 and ML-DSA-65 (FIPS 204).
+
+```ruby
+job = cloud.pqc.scan("acme/api", ref: "main", endpoints: ["api.acme.com"], agents: ["pq-inventory"],
+                     gate: { min_score: 70 }) # pass or fail for CI
+job = cloud.pqc.wait(job["id"], timeout: 1800, poll_interval: 10) # Kosa8::TimeoutError past 30 min
+puts job["score"], job["fix"].inspect
+md = cloud.pqc.report(job["id"])         # the signed report as Markdown
+cloud.pqc.verify(job["report"])["valid"] # both signatures
+
+att = cloud.pqc.attest       # what kosa8 observed for the org, valid 30 days
+posture = cloud.pqc.posture  # each running sandbox, agent key, latest attestation
+```
+
+Also `catalog` (the checks and agents), `scan_repos(repos, ...)` (several repositories as one program
+with a combined report), `program`, `jobs`, `job`, `cancel`, `attestations`, `attestation`,
+`attestation_report`, `share` / `unshare` (a public link, admin) and `key` (the public keys, to check
+a report offline).
+
+Reports and attestations are self-assessments with evidence, not certifications: no body certifies an
+application as post-quantum. For expert help planning or carrying out a migration, see
+[kosa8.com/post-quantum-migration](https://kosa8.com/post-quantum-migration).
+
 ### Secrets and Pipelines
 
 ```ruby

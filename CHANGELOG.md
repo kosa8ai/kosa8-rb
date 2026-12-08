@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0 - unreleased
+
+- Post-quantum cryptography: `cloud.pqc` with `catalog`, `scan(repo, ref:, endpoints:, agents:, checks:, agent:,
+  validate:, gate:)`, `scan_repos` (one program over several repositories), `jobs`, `job`, `wait(id, timeout:,
+  poll_interval:)` (`Kosa8::TimeoutError` past the timeout; a block sees each poll), `cancel`, `report` (Markdown),
+  `program`, `posture`, `attest(share:)`, `attestations`, `attestation`, `attestation_report`, `share`, `unshare`,
+  `key` and `verify` (both the Ed25519 and the ML-DSA-65 signature). Reports are self-assessments, not
+  certifications; for expert help see https://kosa8.com/post-quantum-migration.
+
 ## 0.10.0 - 2026-11-25
 
 - `Kosa8::Cloud.new` with no `api_key:` and no `KOSA8_API_KEY` uses the key `kosa8 login` keeps in `~/.kosa8/cloud.json` (and its `api_url` unless `base_url:` or `KOSA8_CLOUD_URL` is set). The no-key error names `kosa8 login`.
