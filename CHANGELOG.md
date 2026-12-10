@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1 - 2026-12-09
+
+- The gem's LICENSE is the plain MIT text, so RubyGems and GitHub detect the license; the scope note moved to NOTICE. No code changes.
+
 ## 0.10.0 - 2026-11-25
 
 - `Kosa8::Cloud.new` with no `api_key:` and no `KOSA8_API_KEY` uses the key `kosa8 login` keeps in `~/.kosa8/cloud.json` (and its `api_url` unless `base_url:` or `KOSA8_CLOUD_URL` is set). The no-key error names `kosa8 login`.
