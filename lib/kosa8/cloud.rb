@@ -177,6 +177,26 @@ module Kosa8
       request("GET", "/v1/usage")
     end
 
+    # What to do next: "recommended" (each with its reason, from your own use),
+    # "suggest" and every ready job under "jobs". Starts nothing.
+    def recommend
+      request("GET", "/v1/start")
+    end
+
+    # Everything that works by itself (agent tasks, bots, schedules, evals,
+    # your own agents), those that need a person first; or one sandbox's.
+    def helpers(sandbox_id: nil)
+      q = sandbox_id ? "?sandbox_id=#{URI.encode_www_form_component(sandbox_id)}" : ""
+      r = request("GET", "/v1/helpers#{q}")
+      r.is_a?(Hash) ? (r["helpers"] || []) : []
+    end
+
+    # Plain words to the calls that do them: "needs" (ask for it first),
+    # "create" for a sandbox and "task" for the AI agent. Starts nothing.
+    def plan_start(say, file: nil)
+      request("POST", "/v1/start", { "say" => say, "file" => file }.compact)
+    end
+
     # The templates the org can start: "key", "cpus", "mem_mb", "image", "regions", "warm".
     def templates
       r = request("GET", "/v1/templates")
